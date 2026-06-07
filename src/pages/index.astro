@@ -1,11 +1,27 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
-
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { SerieGrid } from "../components/SerieGrid";
+import { SyncStatus } from "../components/SyncStatus";
 ---
 
-<Layout>
-	<Welcome />
-</Layout>
+<BaseLayout
+  title="Colección Mangas David"
+  totalSeries={0}
+  totalVolumes={0}
+  completas={0}
+  enEmision={0}
+  pedidos={0}
+  disponibles={0}
+>
+  <fragment slot="stats" />
+  <SerieGrid client:load />
+  <SyncStatus client:load />
+</BaseLayout>
+
+<script is:inline>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js");
+  });
+}
+</script>
