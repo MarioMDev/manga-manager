@@ -64,16 +64,7 @@ export function SerieCard({ serie, index, view, onDetail, onEdit, onDelete }: Pr
     );
   }
 
-  let dots = "";
-  for (let v = 1; v <= Math.min(serie.total_vols, maxDots); v++) {
-    const s = serie.volumes.find((vol) => vol.numero === v)?.estado ?? 0;
-    dots += `<div class="vol-dot" data-state="${s}" title="${VOL_STATE_LABELS[s]}">${v}</div>`;
-  }
-  if (serie.total_vols > maxDots)
-    dots += `<div class="vol-dot" data-state="0" style="width:auto;padding:0 5px;font-size:7px">+${serie.total_vols - maxDots}</div>`;
-
   const nc = notaCls(serie.nota);
-  const nh = serie.nota ? `<span class="nota-chip ${nc}">${serie.nota}</span>` : "";
 
   return (
     <div
@@ -82,8 +73,11 @@ export function SerieCard({ serie, index, view, onDetail, onEdit, onDelete }: Pr
     >
       <div className="flex items-start gap-2.5 border-b border-[var(--color-border)] p-3.5">
         <div className="h-14 w-[38px] flex-shrink-0 rounded overflow-hidden bg-[var(--color-surface-2)] border border-[var(--color-border)] flex items-center justify-center text-sm text-[var(--color-text-dim)]" data-titulo={serie.titulo}>
-          <img src={serie.cover_url ?? ""} alt="" className="hidden h-full w-full object-cover" loading="lazy" />
-          <span className="opacity-40">📚</span>
+          {serie.cover_url ? (
+            <img src={serie.cover_url} alt="" className="h-full w-full object-cover" loading="lazy" />
+          ) : (
+            <span className="opacity-40">📚</span>
+          )}
         </div>
         <div className="min-w-0 flex-1">
           <div className="font-serif text-[13px] font-bold leading-tight text-[var(--color-text)] cursor-pointer hover:text-[var(--color-accent)]" onClick={() => onDetail(serie.id)}>
@@ -106,7 +100,19 @@ export function SerieCard({ serie, index, view, onDetail, onEdit, onDelete }: Pr
           <span>Tomos</span>
           <span className="text-[var(--color-accent-2)]">{owned}/{serie.total_vols}</span>
         </div>
-        <div className="flex flex-wrap gap-[3px]" dangerouslySetInnerHTML={{ __html: dots }} />
+        <div className="flex flex-wrap gap-[3px]">
+          {Array.from({ length: Math.min(serie.total_vols, maxDots) }, (_, i) => i + 1).map((v) => {
+            const st = serie.volumes.find((vol) => vol.numero === v)?.estado ?? 0;
+            return (
+              <div key={v} className="vol-dot" data-state={st} title={VOL_STATE_LABELS[st]}>{v}</div>
+            );
+          })}
+          {serie.total_vols > maxDots && (
+            <div className="vol-dot" data-state="0" style={{ width: "auto", padding: "0 5px", fontSize: 7 }}>
+              +{serie.total_vols - maxDots}
+            </div>
+          )}
+        </div>
       </div>
       <div className="flex items-center justify-between border-t border-[var(--color-border)] px-3.5 py-2">
         <div className="mr-2.5 flex-1 h-[3px] rounded-full bg-[var(--color-surface-2)] overflow-hidden">

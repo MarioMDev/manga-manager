@@ -66,7 +66,8 @@ async function pushToSupabase(): Promise<void> {
         if (item.operation === "delete" && item.serieId) {
           await supabase.from("volumes").delete().eq("serie_id", item.serieId);
         } else if ((item.operation === "create" || item.operation === "update") && Array.isArray(item.data)) {
-          if (item.serieId) await supabase.from("volumes").delete().eq("serie_id", item.serieId);
+          const sid = item.serieId ?? (item.data[0] as Record<string, unknown> | undefined)?.serie_id as number | undefined;
+          if (sid) await supabase.from("volumes").delete().eq("serie_id", sid);
           if (item.data.length > 0) await supabase.from("volumes").insert(item.data);
         }
       }

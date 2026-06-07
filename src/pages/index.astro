@@ -4,16 +4,7 @@ import { SerieGrid } from "../components/SerieGrid";
 import { SyncStatus } from "../components/SyncStatus";
 ---
 
-<BaseLayout
-  title="Colección Mangas David"
-  totalSeries={0}
-  totalVolumes={0}
-  completas={0}
-  enEmision={0}
-  pedidos={0}
-  disponibles={0}
->
-  <fragment slot="stats" />
+<BaseLayout title="Colección Mangas David">
   <SerieGrid client:load />
   <SyncStatus client:load />
 </BaseLayout>

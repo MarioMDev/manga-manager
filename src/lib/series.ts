@@ -6,14 +6,30 @@ const isBrowser = typeof window !== "undefined";
 
 let dbModule: typeof import("./db") | null = null;
 let syncModule: typeof import("./sync") | null = null;
+let seedingPromise: Promise<void> | null = null;
+let _idSeq = 0;
+
+function nextId(): number {
+  return Date.now() * 1000 + (_idSeq++ % 1000);
+}
 
 async function ensureBrowser() {
   if (!isBrowser) return false;
   if (!dbModule) dbModule = await import("./db");
   if (!syncModule) syncModule = await import("./sync");
-  const count = await dbModule.db.series.count();
-  if (count === 0) {
-    await syncModule.seedLocalDB();
+  if (!seedingPromise) {
+    seedingPromise = (async () => {
+      const count = await dbModule!.db.series.count();
+      if (count === 0) {
+        await syncModule!.seedLocalDB();
+      }
+    })();
+  }
+  try {
+    await seedingPromise;
+  } catch (e) {
+    seedingPromise = null;
+    throw e;
   }
   return true;
 }
@@ -47,13 +63,16 @@ export async function getSeriesById(id: number): Promise<Serie | null> {
 
 export async function createSeries(input: SerieInput): Promise<Serie> {
   await ensureBrowser();
+  if (input.total_vols < 1 || input.total_vols > 500) {
+    throw new Error("total_vols debe estar entre 1 y 500");
+  }
   const db = dbModule!.db;
   const sync = syncModule!;
   const owned = Object.entries(input.vol_states)
     .filter(([, s]) => s === 1).map(([k]) => +k);
   const estadoCol: EstadoCol = deriveEstadoCol(owned, input.total_vols);
   const now = new Date().toISOString();
-  const id = Date.now();
+  const id = nextId();
   const serie: Serie = {
     id, titulo: input.titulo, autor: input.autor, editorial: input.editorial,
     estado_manga: input.estado_manga, estado_col: estadoCol,
@@ -65,7 +84,7 @@ export async function createSeries(input: SerieInput): Promise<Serie> {
   for (let v = 1; v <= input.total_vols; v++) {
     const estado = input.vol_states[v] ?? 0;
     if (estado > 0) {
-      volumes.push({ id: Date.now() + v, serie_id: id, numero: v, estado: estado as VolState });
+      volumes.push({ id: nextId(), serie_id: id, numero: v, estado: estado as VolState });
     }
   }
   if (volumes.length > 0) await db.volumes.bulkAdd(volumes);
@@ -107,7 +126,7 @@ export async function updateSeries(
     const volumes: Volume[] = [];
     for (let v = 1; v <= (input.total_vols ?? existing.total_vols); v++) {
       const estado = (input.vol_states[v] ?? 0) as VolState;
-      if (estado > 0) volumes.push({ id: Date.now() + v, serie_id: id, numero: v, estado });
+      if (estado > 0) volumes.push({ id: nextId(), serie_id: id, numero: v, estado });
     }
     if (volumes.length > 0) await db.volumes.bulkAdd(volumes);
     const owned = deriveOwned(volumes);
@@ -142,7 +161,7 @@ export async function toggleVolume(serieId: number, volNum: number): Promise<Ser
   let newEstado: VolState;
   if (!existing) {
     newEstado = 1;
-    await db.volumes.add({ id: Date.now(), serie_id: serieId, numero: volNum, estado: newEstado });
+    await db.volumes.add({ id: nextId(), serie_id: serieId, numero: volNum, estado: newEstado });
   } else {
     const cur = existing.estado;
     const next = ((cur + 1) % 5) as VolState;
@@ -164,7 +183,7 @@ export async function toggleVolume(serieId: number, volNum: number): Promise<Ser
   });
   await db.syncQueue.add({
     operation: "update", table: "series", recordId: serieId,
-    data: { id: serieId, estado_col: estadoCol }, createdAt: now, retries: 0,
+    data: { ...updated, volumes: undefined }, createdAt: now, retries: 0,
   });
   sync.queueSync();
   return updated;

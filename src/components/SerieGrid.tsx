@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
-import type { Serie } from "../lib/types";
+import type { Serie, VolState } from "../lib/types";
 import { getAllSeriesWithVolumes, deleteSeries, createSeries } from "../lib/series";
+import { normaliseVS } from "../lib/utils";
 import { SerieCard } from "./SerieCard";
 import { DetailModal } from "./DetailModal";
 import { FormModal } from "./FormModal";
@@ -85,7 +86,20 @@ export function SerieGrid() {
   };
 
   const handleExport = () => {
-    const payload = { version: 2, data: series.map(({ volumes: _v, ...rest }) => rest), covers: {} };
+    const payload = {
+      version: 2,
+      data: series.map((s) => ({
+        titulo: s.titulo,
+        autor: s.autor,
+        editorial: s.editorial,
+        estadoManga: s.estado_manga,
+        estadoCol: s.estado_col,
+        totalVols: s.total_vols,
+        nota: s.nota,
+        volStates: s.volumes.reduce((acc, v) => ({ ...acc, [v.numero]: v.estado }), {} as Record<string, number>),
+      })),
+      covers: {},
+    };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -108,20 +122,37 @@ export function SerieGrid() {
         const payload = JSON.parse(text);
         if (!payload.data || !Array.isArray(payload.data)) throw new Error("Formato inválido");
         if (!confirm(`¿Importar ${payload.data.length} series? Esto reemplazará tu colección actual.`)) return;
-        for (const s of series) await deleteSeries(s.id);
-        for (const entry of payload.data) {
-          await createSeries({
-            titulo: entry.titulo,
-            autor: entry.autor,
-            editorial: entry.editorial,
-            estado_manga: entry.estadoManga,
-            total_vols: entry.totalVols,
-            nota: entry.nota || "",
-            vol_states: entry.volStates || {},
-          });
+        const backup = series.map(s => ({ ...s, volumes: [...s.volumes] }));
+        try {
+          for (const s of series) await deleteSeries(s.id);
+          for (const entry of payload.data) {
+            await createSeries({
+              titulo: entry.titulo,
+              autor: entry.autor,
+              editorial: entry.editorial,
+              estado_manga: entry.estadoManga ?? entry.estado_manga,
+              total_vols: entry.totalVols ?? entry.total_vols,
+              nota: entry.nota || "",
+              vol_states: normaliseVS(entry.volStates ?? entry.vol_states) as Record<number, VolState>,
+            });
+          }
+          load();
+          setToast({ msg: `${payload.data.length} series importadas`, type: "success" });
+        } catch {
+          for (const s of backup) {
+            await createSeries({
+              titulo: s.titulo,
+              autor: s.autor,
+              editorial: s.editorial,
+              estado_manga: s.estado_manga,
+              total_vols: s.total_vols,
+              nota: s.nota,
+              vol_states: s.volumes.reduce((acc, v) => ({ ...acc, [v.numero]: v.estado }), {} as Record<string, number>) as Record<number, VolState>,
+            });
+          }
+          load();
+          setToast({ msg: "Error al importar — se restauró la colección anterior", type: "error" });
         }
-        load();
-        setToast({ msg: `${payload.data.length} series importadas`, type: "success" });
       } catch {
         setToast({ msg: "Error al importar", type: "error" });
       }

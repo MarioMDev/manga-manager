@@ -2,12 +2,6 @@
 import "../styles/global.css";
 export interface Props {
   title: string;
-  totalSeries: number;
-  totalVolumes: number;
-  completas: number;
-  enEmision: number;
-  pedidos: number;
-  disponibles: number;
 }
 const { title } = Astro.props;
 ---
@@ -175,9 +169,7 @@ const { title } = Astro.props;
           </h1>
           <p class="mt-2 text-[10px] tracking-[4px] uppercase" style="color:rgba(255,255,255,.45)">Registro de colección personal</p>
         </div>
-        <div class="flex gap-3 flex-wrap items-center" id="statsBar">
-          <slot name="stats" />
-        </div>
+        <div class="flex gap-3 flex-wrap items-center"></div>
       </div>
     </header>
     <slot />

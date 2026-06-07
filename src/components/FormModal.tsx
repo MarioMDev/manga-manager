@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Serie, SerieInput, VolState, EstadoManga, Nota } from "../lib/types";
 import { getSeriesById, createSeries, updateSeries } from "../lib/series";
 import { VOL_STATE_LABELS } from "../lib/utils";
@@ -22,7 +22,6 @@ export function FormModal({ editId, onClose, onSaved }: Props) {
   const [autor, setAutor] = useState("");
   const [editorial, setEditorial] = useState("");
   const [estadoManga, setEstadoManga] = useState<EstadoManga>("EN EMISION");
-  const [estadoCol, setEstadoCol] = useState("INCOMPLETO");
   const [totalVols, setTotalVols] = useState(1);
   const [nota, setNota] = useState<Nota>("");
   const [volStates, setVolStates] = useState<Record<number, VolState>>({});
@@ -36,7 +35,6 @@ export function FormModal({ editId, onClose, onSaved }: Props) {
         setAutor(s.autor);
         setEditorial(s.editorial);
         setEstadoManga(s.estado_manga);
-        setEstadoCol(s.estado_col);
         setTotalVols(s.total_vols);
         setNota(s.nota);
         const vs: Record<number, VolState> = {};
@@ -45,15 +43,6 @@ export function FormModal({ editId, onClose, onSaved }: Props) {
       });
     }
   }, [editId]);
-
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      if (e.key === "Enter") handleSave();
-    };
-    document.addEventListener("keydown", handleKey);
-    return () => document.removeEventListener("keydown", handleKey);
-  }, [onClose, titulo, autor, editorial, estadoManga, totalVols, nota, volStates]);
 
   const handleVolClick = (v: number) => {
     setVolStates((prev) => {
@@ -103,6 +92,18 @@ export function FormModal({ editId, onClose, onSaved }: Props) {
       setError("Error al guardar");
     }
   };
+
+  const handleSaveRef = useRef(handleSave);
+  handleSaveRef.current = handleSave;
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "Enter") handleSaveRef.current();
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [onClose]);
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-5 backdrop-blur-sm" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>

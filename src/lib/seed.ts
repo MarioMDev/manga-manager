@@ -32,12 +32,12 @@ const SEED_RAW: SeedEntry[] = [
   {titulo:"Soul Eater PERFECT EDITION",autor:"Atsushi Ohkubo",editorial:"Norma Editorial",estadoManga:"EN EMISION",estadoCol:"COMPLETO",totalVols:9,volStates:{1:1,2:1,3:1,4:1,5:1,6:1,7:1,8:1,9:2},nota:""},
   {titulo:"Steins;Gate0",autor:"TAKA HIMENO / MAGES CHIYO ST. INC.",editorial:"Ivrea",estadoManga:"FINALIZADO",estadoCol:"COMPLETO",totalVols:6,volStates:{1:1,2:1,3:1,4:1,5:1,6:1},nota:""},
   {titulo:"The beginning after the end",autor:"TurtleMe / Fuyuki23",editorial:"Norma Editorial",estadoManga:"EN EMISION",estadoCol:"COMPLETO",totalVols:5,volStates:{1:1,2:1,3:1,4:1,5:1},nota:""},
-  {titulo:"Tokyo Ghoul",autor:"Sui Ishida",editorial:"Norma Editorial",estadoManga:"FINALIZADO",estadoCol:"INCOMPLETO",totalVols:14,volStates:{1:1,2:1,3:1,4:1,5:1,6:1,7:1,8:1,9:1,10:1,11:3,12:3,13:3},nota:""},
+  {titulo:"Tokyo Ghoul",autor:"Sui Ishida",editorial:"Norma Editorial",estadoManga:"FINALIZADO",estadoCol:"INCOMPLETO",totalVols:13,volStates:{1:1,2:1,3:1,4:1,5:1,6:1,7:1,8:1,9:1,10:1,11:3,12:3,13:3},nota:""},
   {titulo:"Vagabond",autor:"Takehiko Inoue",editorial:"Ivrea",estadoManga:"EN EMISION",estadoCol:"INCOMPLETO",totalVols:37,volStates:{1:1,2:1,3:1,4:1,5:1,6:1,7:1,8:3,9:3,10:3,11:3,12:3,13:3,14:3,15:3,16:3,17:3,18:3,19:3,20:3,21:3,22:3,23:3,24:3,25:3,26:3,27:3,28:3,29:3,30:3,31:3,32:3,33:3,34:3,35:3,36:3,37:3},nota:""},
 ];
 
 function seedEntryToSerie(e: SeedEntry, id: number): Serie {
-  const volumes: import("./types").Volume[] = [];
+  const volumes: Volume[] = [];
   for (let v = 1; v <= e.totalVols; v++) {
     const estado = (e.volStates[v] ?? 0) as 0 | 1 | 2 | 3 | 4;
     volumes.push({ id: v, serie_id: id, numero: v, estado });
